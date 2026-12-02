@@ -178,6 +178,57 @@ def _mock_call(prompt_payload: str) -> tuple[str, int, int]:
 # Groq backend (OpenAI-compatible)
 # ---------------------------------------------------------------------------
 
+# def _groq_call(
+#     api_key: str,
+#     model: str,
+#     system_prompt: str,
+#     user_message: str,
+#     max_completion_tokens: int = 1024,
+#     timeout: int = 60,
+# ) -> tuple[str, int, int]:
+#     """Call Groq chat-completions.  Returns (response_text, prompt_tokens, completion_tokens)."""
+#     if not _REQUESTS_AVAILABLE:
+#         raise LLMCallError("'requests' library is required for the Groq backend.")
+
+#     payload = {
+#         "model": model,
+#         "messages": [
+#             {"role": "system", "content": system_prompt},
+#             {"role": "user",   "content": user_message},
+#         ],
+#         "max_tokens": max_completion_tokens,
+#         "temperature": 0.0,   # deterministic for auditability
+#     }
+#     headers = {
+#         "Authorization": f"Bearer {api_key}",
+#         "Content-Type":  "application/json",
+#     }
+
+#     try:
+#         resp = _requests.post(
+#             _GROQ_CHAT_EP,
+#             headers=headers,
+#             json=payload,
+#             timeout=timeout,
+#         )
+#     except _requests.exceptions.RequestException as exc:
+#         raise LLMCallError(f"Network error calling Groq: {exc}") from exc
+
+#     if resp.status_code != 200:
+#         raise LLMCallError(
+#             f"Groq returned HTTP {resp.status_code}: {resp.text[:300]}"
+#         )
+
+#     try:
+#         data = resp.json()
+#         response_text   = data["choices"][0]["message"]["content"]
+#         prompt_tokens   = data["usage"]["prompt_tokens"]
+#         comp_tokens     = data["usage"]["completion_tokens"]
+#     except (KeyError, IndexError, ValueError) as exc:
+#         raise LLMCallError(f"Unexpected Groq response shape: {exc}") from exc
+
+#     return response_text, prompt_tokens, comp_tokens
+
 def _groq_call(
     api_key: str,
     model: str,
@@ -204,19 +255,30 @@ def _groq_call(
         "Content-Type":  "application/json",
     }
 
-    try:
-        resp = _requests.post(
-            _GROQ_CHAT_EP,
-            headers=headers,
-            json=payload,
-            timeout=timeout,
-        )
-    except _requests.exceptions.RequestException as exc:
-        raise LLMCallError(f"Network error calling Groq: {exc}") from exc
+    resp = None
+    for attempt in range(4):
+        try:
+            resp = _requests.post(
+                _GROQ_CHAT_EP,
+                headers=headers,
+                json=payload,
+                timeout=timeout,
+            )
+        except _requests.exceptions.RequestException as exc:
+            raise LLMCallError(f"Network error calling Groq: {exc}") from exc
 
-    if resp.status_code != 200:
+        if resp.status_code == 429 and attempt < 3:
+            wait_s = 2.0 * (attempt + 1)
+            logger.warning("[gateway] HTTP 429 rate-limited; retrying in %.1fs...", wait_s)
+            time.sleep(wait_s)
+            continue
+        break
+
+    if resp is None or resp.status_code != 200:
+        status = resp.status_code if resp is not None else "unknown"
+        body = resp.text[:300] if resp is not None else ""
         raise LLMCallError(
-            f"Groq returned HTTP {resp.status_code}: {resp.text[:300]}"
+            f"Groq returned HTTP {status}: {body}"
         )
 
     try:

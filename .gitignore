@@ -74,3 +74,4 @@ logs/*
 !logs/.gitkeep
 
 .pytest_cache/
+Demo/
