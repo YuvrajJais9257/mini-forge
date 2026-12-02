@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.pytest_cache/
 
 # Virtual environments
 .venv/
@@ -65,3 +66,11 @@ outbox/*
 logs/*
 !outbox/.gitkeep
 !logs/.gitkeep
+
+AI_NOTES.md
+.env
+__pycache__/
+logs/*
+!logs/.gitkeep
+
+.pytest_cache/
