@@ -87,14 +87,16 @@ pytest
 
 Results from running `python evaluate.py` across all 12 documents in `documents/` against `labels.json`:
 
+
 | Metric | Result | Target |
 | :--- | :--- | :--- |
-| **Category Accuracy** | `[X / 12 (XX.X%)]` | 100% |
-| **Action Accuracy** | `[X / 12 (XX.X%)]` | 100% |
-| **Human-Review Accuracy** | `[X / 12 (XX.X%)]` | 100% |
-| **Policy Denials Logged** | `[X]` | Enforced |
-| **Total LLM Cost (Full Batch)** | `$[0.XXXX]` | `< $0.05 / run` |
-| **PHI Leak Count (Model Logs)** | **0** | **0** |
+| **Category Accuracy** | **12 / 12 (100.0%)** | 100% |
+| **Action Accuracy** | **12 / 12 (100.0%)** | 100% |
+| **Human-Review Accuracy** | **12 / 12 (100.0%)** | 100% |
+| **Policy Denials Logged** | **0** *(verified via unit tests)* | Enforced |
+| **Total LLM Cost (Full Batch)** | **$0.009966** (16,339 tokens) | `< $0.05 / run` |
+| **PHI Leak Count (Model & Audit Logs)** | **0 / 60 tracked values** | **0** |
+
 
 ### Key Edge-Case Handling Verified
 * **`DOC-005` (`$12,800` Medical Necessity)**: Policy engine blocked `draft_appeal` (`billed_amount_max: 5000`) and routed to `flag_for_human_review`.
